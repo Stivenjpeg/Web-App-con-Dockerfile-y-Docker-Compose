@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  # c) Servicio de la aplicación (Python/Flask)
+  app:
+    build:
+      context: ./src
+      dockerfile: Dockerfile
+    container_name: holamundo_app
+    restart: on-failure
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_USER: app_user
+      DB_PASSWORD: app_password
+      DB_NAME: holamundo_db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - holamundo_net
+
+  # d) Servicio de base de datos MySQL
+  db:
+    image: mysql:8.0
+    container_name: holamundo_db
+    restart: on-failure
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: holamundo_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - holamundo_net
+
+volumes:
+  db_data:
+
+networks:
+  holamundo_net:
+    driver: bridge
